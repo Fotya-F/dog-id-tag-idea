@@ -50,7 +50,7 @@ function studio(){
   const reset=d.theme&&stock.some(x=>x.kind===k)
   choices=`<div style="grid-column:1/-1"><p class="muted">${reset?'Для этой темы нет вариантов.':'Сейчас нет доступных вариантов.'}</p>${reset?'<button class="text-btn" onclick="setTheme(\'\')">Показать все материалы</button>':(k===1||k===4)?'<button class="text-btn" onclick="home()">Сохранить черновик и выйти</button>':''}</div>`
  }
- if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Перетащите деталь на шнурок или нажмите «+». На эскизе детали можно двигать.</p><div class="samples partsGrid">'+choices+'</div>'
+ if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Листайте для выбора. Удерживайте деталь для переноса или нажмите «+».</p><div class="samples partsGrid">'+choices+'</div>'
  else if(k!==1)choices='<div class="samples">'+choices+'</div><p class="muted">'+(k===4?'Выбери форму. Кличку и телефон добавим дальше.':'Повторное нажатие убирает деталь. Можно пропустить.')+'</p>'
  }
  return `<section class="studio"><div class="stage"><header><button aria-label="На главную" onclick="home()">${sprite(40,47,55,54,'width:60%')}</button>${sprite(379,45,95,65,'width:11cqw;margin-top:1.2cqw')}<button onclick="setModal('themes')">${sprite(728,35,78,75,'width:8.7cqw')}${esc(d.theme||'Выбрать тему')}</button></header>
@@ -94,13 +94,13 @@ function cordParts(item,detail,mini){
  return caps+arrangement(item).map(({name,pos,kind,size:step},i)=>{
    const [x,y,angle]=onStrand(Math.abs(pos),Math.sign(pos))
    const attr=mini?'':`data-oncord="${i}"`
-   const hit=`<circle r="${Math.min(40,step/2)}" fill="transparent"/>`
-   if(kind===3)return `<g ${attr} transform="translate(${x} ${y}) scale(${step/74})">${hit}${partPhoto(3,name,0,18,detail(0,0,true))}</g>`
+   const hit=`<circle cy="${kind===3?19:0}" r="${Math.min(60,step*.6)}" fill="transparent"/>`
+   if(kind===3)return `<g ${attr} transform="translate(${x} ${y}) scale(${step/68})">${hit}${partPhoto(3,name,0,18,detail(0,0,true),66)}</g>`
    const part=findPart(2,name)
    const id=part?.asset??winter.beads.indexOf(name)
-   const size=Math.min(78,step*1.05)
-   const art=id>=0?`<image class="mould" href="parts/bead-${id}.png" x="${-size/2}" y="${-size/2-2}" width="${size}" height="${size}"/>`:beadArt(name,0,0)
-   return `<g ${attr} transform="translate(${x} ${y}) rotate(${angle})">${hit}${partPhoto(2,name,0,0,art,Math.min(56,step))}</g>`
+   const size=Math.min(116,step*1.1)
+   const art=id>=0?`<image class="mould" href="parts/bead-${id}.png" x="${-size/2}" y="${-size/2-2}" width="${size}" height="${size}"/>`:`<g transform="scale(${step/53})">${beadArt(name,0,0)}</g>`
+   return `<g ${attr} transform="translate(${x} ${y}) rotate(${angle})">${hit}${partPhoto(2,name,0,0,art,Math.min(101,step))}</g>`
  }).join('')
 }
 
@@ -130,7 +130,7 @@ function arrangement(item){
 }
 function spaceParts(parts){
  const edge=arc.at(-1)-10
- const gap=Math.min(74,(edge-53)/Math.max(1,Math.ceil(parts.length/2)-1))
+ const gap=Math.min(105,(edge-53)/Math.max(1,Math.ceil(parts.length/2)-1))
  parts.sort((a,b)=>a.pos-b.pos)
  // Keep the two sides clear of the tag ring.
  const slots=Math.floor((edge-53)/gap+.0001)+1
@@ -173,7 +173,7 @@ function adjustPart(id,delta){
   const left=parts.filter(x=>x.pos<0).length
   const side=2*left<parts.length? -1:2*left>parts.length?1:part.kind===2?-1:1
   let pos=62*side
-  while(parts.some(x=>Math.abs(x.pos-pos)<70))pos+=side*74
+  while(parts.some(x=>Math.abs(x.pos-pos)<70))pos+=side*105
   parts.push({kind:part.kind,name:part.name,pos})
  }
  applyParts(parts)
@@ -213,11 +213,32 @@ document.addEventListener('pointerdown',e=>{
  const part=index==null?stock.find(x=>x.id===+source.dataset.part):arrangement(d)[+index]
  if(!part)return
  drag={source,svg,index,part,id:e.pointerId,x:e.clientX,y:e.clientY}
+ if(index==null&&e.pointerType==='touch'){
+  const pending=drag
+  pending.timer=setTimeout(()=>{
+   if(drag!==pending||!source.isConnected)return
+   pending.held=true
+   source.classList.add('held')
+  },350)
+ }
  source.setPointerCapture(e.pointerId)
+})
+document.addEventListener('touchmove',e=>{
+ if(drag?.held&&e.cancelable)e.preventDefault()
+},{passive:false})
+document.addEventListener('contextmenu',e=>{
+ if(e.target.closest('[data-part],[data-oncord]'))e.preventDefault()
 })
 document.addEventListener('pointermove',e=>{
  if(!drag||drag.id!==e.pointerId)return
  const {source,svg,part}=drag
+ if(drag.timer&&!drag.held){
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7){
+   clearTimeout(drag.timer)
+   drag=null
+  }
+  return
+ }
  if(!drag.ghost){
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return
   const ghost=document.createElement('div')
@@ -242,6 +263,8 @@ document.addEventListener('pointermove',e=>{
 function endDrag(e){
  if(!drag||e.pointerId!==drag.id)return
  const {source,svg,index,part,ghost}=drag
+ clearTimeout(drag.timer)
+ source.classList.remove("held")
  drag=null
  if(!ghost)return
  ghost.remove();source.classList.remove('moving')

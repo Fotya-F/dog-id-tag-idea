@@ -1,3 +1,4 @@
+const pickupBox=`<section class="pickupBox"><b>Только самовывоз</b><strong>Заберите заказ в студии «Любимые лапки»</strong><p>Москва, 1-й Тушинский проезд, д. 8, к. 1</p><p>Приходите, когда статус изменится на «Готов к выдаче». Оплата при получении.</p></section>`
 const online=location.port==='8767'
 const admin=online&&['localhost','127.0.0.1'].includes(location.hostname)&&location.hash==='#master'
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')
@@ -9,6 +10,10 @@ let requestNumber=0, confirmedIndex=0
 async function api(params={}){
  const number=++requestNumber
  const response=await fetch(admin?'/master':'/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,...params}),signal:AbortSignal.timeout(10000)})
+ if(response.status===422&&params.create){
+  errorField='neck';error=neckIssue(d.neck)||'Проверьте обхват шеи — от 20 до 70 см.'
+  goToMeasure();throw Error('neck')
+ }
  if(response.status===409){await loadStock();cleanSelection();catalogChanged();throw Error('catalog')}
  if(!response.ok)throw Error()
  const next=await response.json()
@@ -47,7 +52,7 @@ function recordView(){
  app.innerHTML=`<section class="flow"><button class="text-btn" onclick="dashboard()">← Все заказы</button>
  <h1>${esc(o.type)} · ${esc(o.name||o.theme)}</h1><div id="orderInfo" aria-live="polite">${infoHTML(o)}</div>
  <details ${admin?'open':''}><summary>Данные и материалы</summary><div class="orderSketch">${scene({...empty(),...o},true)}</div><div class="summary" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(receipt(o))}</div></details>
- <p>Самовывоз в «Любимых лапках»<br>Москва, 1-й Тушинский проезд, д. 8, к. 1<br>Оплата при получении</p>
+ ${pickupBox}
  ${admin?`<label>Статус <select id="status">${statuses.map(x=>'<option '+(o.status===x?'selected':'')+'>'+x+'</option>').join('')}</select></label><label>Срок готовности<input id="due" value="${esc(o.due)}"></label><label>Итоговая цена, ₽<input type="number" min="1" id="total" value="${esc(o.total)}"></label><button class="primary" onclick="updateRecord(true)">Сохранить изменения</button>`:''}
  <h2>${admin?'Переписка':'Написать мастеру'}</h2>
  <div id="messages" aria-live="polite">${messagesHTML(o)}</div>
@@ -127,7 +132,7 @@ async function orderNow(){
  if(confirmedIndex<0)throw Error()
  localStorage.removeItem(DRAFT);localStorage.removeItem(OLD)
  d=empty();screen='done';render();scrollTo(0,0)
- }catch(e){if(e.message==='catalog')return;error='Нет подтверждения от мастерской. Данные сохранены. Повтори попытку или скопируй заказ для мастера.';render()}
+ }catch(e){if(e.message==='catalog'||e.message==='neck')return;error='Нет подтверждения от мастерской. Данные сохранены. Повтори попытку или скопируй заказ для мастера.';render()}
  finally{controls.forEach(button=>button.disabled=false);busy=false}
 }
 async function begin(){

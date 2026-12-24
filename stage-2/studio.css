@@ -79,7 +79,15 @@
 .samples.partsGrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:clamp(166px,calc(100dvh - 165cqw),340px);overflow:auto;padding:4px;align-items:stretch;scrollbar-width:thin}
 .partTile{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0}
 .partTile .sample{width:100%;font-size:3.35cqw;touch-action:pan-y;cursor:grab;user-select:none;-webkit-touch-callout:none}
-.partTile .sample>:first-child{touch-action:none}
+.partTile .sample>:first-child{touch-action:pan-y;-webkit-user-drag:none}
+.partTile .sample.held>:first-child{outline:3px solid #e34d32;transform:scale(.94)}
+.partTile .sample{-webkit-user-select:none}
+.studio .scene:has([data-oncord]){min-width:94%}
+.pickupBox{background:#fff3e6;border:1px solid #edc9ad;margin:20px 0;padding:18px;border-radius:18px;line-height:1.45;color:#412d24}
+.pickupBox b{display:block;color:#9e391f;font-size:14px}
+.pickupBox strong{display:block;font-size:19px;line-height:1.2;margin:8px 0}
+.pickupBox p{margin:8px 0 0;font-size:15px}
+.flow .inputHint{display:block;font-size:13px;font-weight:400;color:#725f55;margin-top:5px}
 .partTile .sample>:last-child{display:block;cursor:pointer;touch-action:pan-y}
 [data-oncord]>circle:first-child{pointer-events:all}
 [data-oncord]>*:not(:first-child){pointer-events:none}
@@ -99,3 +107,9 @@
 .studio:has(.partsGrid) .tray{padding-bottom:1cqw}
 .studio:has(.partsGrid) nav{margin-bottom:4cqw}
 .studio .scene>svg:has([data-oncord]){touch-action:none;user-select:none}
+
+.phoneWrap{display:block;position:relative}
+#phoneFlag{position:absolute;inset:0 auto 0 14px;display:grid;place-items:center;pointer-events:none;font-size:21px}
+#phoneFlag svg{display:block;border-radius:3px;box-shadow:0 0 0 1px #0002}
+#phoneFlag:not(:empty)+input{padding-left:50px}
+#neckIssue:not(:empty){display:block;margin-top:6px;line-height:1.35}

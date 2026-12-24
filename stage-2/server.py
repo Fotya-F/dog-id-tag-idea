@@ -1,4 +1,4 @@
-import json, sqlite3, secrets, time
+import json, sqlite3, secrets, time, re
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -56,6 +56,10 @@ class Handler(BaseHTTPRequestHandler):
                     duplicate=any(json.loads(row[0]).get('request')==item['request']
                                   for row in c.execute('SELECT body FROM orders WHERE owner=?',(owner,)))
                     if not duplicate:
+                        if item['type']!='Адресник':
+                            neck=str(item.get('neck',''))
+                            if not re.fullmatch(r'[0-9]{1,3}(?:\.[0-9])?',neck) or not 20<=float(neck)<=70:
+                                return self.send({'field':'neck'},422)
                         try:
                             expected=quote(c,item)
                         except (KeyError,ValueError):

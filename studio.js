@@ -54,7 +54,7 @@ function studio(){
  else if(k!==1)choices='<div class="samples">'+choices+'</div><p class="muted">'+(k===4?'Выбери форму. Кличку и телефон добавим дальше.':'Повторное нажатие убирает деталь. Можно пропустить.')+'</p>'
  }
  return `<section class="studio"><div class="stage"><header><button aria-label="На главную" onclick="home()">${sprite(40,47,55,54,'width:60%')}</button>${sprite(379,45,95,65,'width:11cqw;margin-top:1.2cqw')}<button onclick="setModal('themes')">${sprite(728,35,78,75,'width:8.7cqw')}${esc(d.theme||'Выбрать тему')}</button></header>
- <h1>${d.type==='Комплект'?'Собери свой комплект':tag()?'Собери свой адресник':'Собери свой шнурок'}</h1><p>1 из 4</p><div class="segments"><i></i><i></i><i></i><i></i></div></div>
+ <h1>Собираем красоту</h1><p>1 из 4</p><div class="segments"><i></i><i></i><i></i><i></i></div></div>
  ${error?'<p role="alert" class="error">'+esc(error)+'</p>':''}
  ${scene()}<section class="tray"><nav>${cats.map(c=>`<button class="${category===c?'on':''}" onclick="setCategory('${c}')">${c}</button>`).join('')}</nav>
  ${category==='Шнурок'?'<div class="samples">'+choices+'</div>':choices}

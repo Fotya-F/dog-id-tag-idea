@@ -48,9 +48,9 @@
 .landing dialog{border:none;border-radius:24px;padding:24px;width:min(88%,390px);color:inherit}
 .landing dialog::backdrop{background:#21130c77}
 .landing dialog form{float:right}
-.dogHero{aspect-ratio:1.04;border-radius:6cqw;background:linear-gradient(180deg,#271006c9,#32170866 34%,transparent 52%),url(dog.png) center 36%/cover;color:white;padding:5.5cqw}
+.dogHero{aspect-ratio:1.04;border-radius:6cqw;background:linear-gradient(180deg,#271006c9,#32170899 36%,transparent 58%),url(dog.png) center 36%/cover;color:white;padding:5.5cqw}
 .dogHero h1{font-size:7cqw;letter-spacing:-.045em;line-height:1.02;margin:0;max-width:78cqw;text-wrap:balance}
-.dogHero p{font-size:3.45cqw;margin:2.5cqw 0;text-shadow:0 1px 4px #411b0e}
+.dogHero p{font-size:max(13px,3.55cqw);line-height:1.28;text-wrap:pretty;margin:2.5cqw 0;text-shadow:0 1px 4px #411b0e}
 .createPiece{display:flex;align-items:center;justify-content:space-between;border:none;width:100%;border-radius:4cqw;margin-top:3cqw;background:#ac3427;color:white;font-weight:bold;font-size:4.5cqw;padding:4cqw 5cqw}
 .createPiece span{font-size:6cqw;line-height:1}
 .landing h2{font-size:5.6cqw;letter-spacing:-.04em;margin:7cqw 0 3cqw}

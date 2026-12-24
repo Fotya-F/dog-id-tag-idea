@@ -29,7 +29,9 @@ class Handler(BaseHTTPRequestHandler):
                 row=c.execute('SELECT photo FROM catalog WHERE id=?',(name[6:],)).fetchone()
                 if row and row[0]: return self.send(row[0],200,'image/jpeg')
             return self.send({},404)
-        if name not in ('index.html','studio.js','studio.css','design.png','locks.png','orders.js','catalog.js'):
+        if name.startswith(('parts/bead-','parts/aglet-')) and name.endswith('.png') and name.split('-')[-1][:-4].isdigit() and Path(name).name==name[6:] and (root/name).is_file():
+            return self.send((root/name).read_bytes(),200,'image/png')
+        if name not in ('parts.js','index.html','studio.js','studio.css','design.png','locks.png','dog.png','home.js','orders.js','catalog.js'):
             return self.send({},404)
         self.send((root/name).read_bytes(),200,{'png':'image/png','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]])
     def do_POST(self):
@@ -51,9 +53,15 @@ class Handler(BaseHTTPRequestHandler):
                 if 'create' in q and not master:
                     item=q['create']
                     if item['type'] not in ['Комплект','Шнурок','Адресник']: raise ValueError()
-                    if item['estimate']!=quote(c,item): return self.send({},409)
-                    item.update(status='На проверке',messages=[],createdAt=int(time.time()*1000),id=secrets.token_hex(10))
-                    if not any(json.loads(row[0]).get('request')==item['request'] for row in c.execute('SELECT body FROM orders WHERE owner=?',(owner,))):
+                    duplicate=any(json.loads(row[0]).get('request')==item['request']
+                                  for row in c.execute('SELECT body FROM orders WHERE owner=?',(owner,)))
+                    if not duplicate:
+                        try:
+                            expected=quote(c,item)
+                        except (KeyError,ValueError):
+                            return self.send({},409)
+                        if item['estimate']!=expected: return self.send({},409)
+                        item.update(status='На проверке',messages=[],createdAt=int(time.time()*1000),id=secrets.token_hex(10))
                         c.execute('INSERT INTO orders VALUES(?,?,?)',(item['id'],owner,json.dumps(item)))
                 if 'id' in q:
                     row=c.execute('SELECT owner,body FROM orders WHERE id=?',(q['id'],)).fetchone()

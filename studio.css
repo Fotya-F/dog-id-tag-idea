@@ -211,3 +211,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .family small{display:block;width:fit-content;margin:4px auto 0;padding:4px 8px;font-size:max(11px,3cqw)}
 .familyCount{position:absolute;top:5px;right:4px;background:var(--lime);color:var(--ink);border-radius:18px;padding:3px 7px}
 .partTile .sample.family{cursor:pointer}
+
+/* The adjustment sheet is a sibling of the studio, not its descendant. */
+.fasteningSheet{container-type:inline-size}
+.fasteningSheet .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fasteningSheet .product{padding:10px 4px;min-width:0;border:2px solid transparent}
+.fasteningSheet .product[aria-pressed=true]{border-color:var(--purple)}
+.fasteningSheet .product svg{display:block;width:100%;height:auto}
+.fasteningSheet .product span{display:block;padding:6px 0 0;text-align:center;font-size:14px}
+.fasteningSheet h3{margin:16px 0 8px;font-size:18px}
+.fasteningSheet .tips{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;margin:12px 0 18px}
+.fasteningSheet .sample{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:var(--ink);font:500 13px/1.18 Arial,sans-serif;letter-spacing:normal;overflow-wrap:normal}
+.fasteningSheet .sample :is(img,.material){display:grid;place-items:center;background:var(--soft);border-radius:14px;width:100%;height:clamp(54px,16cqw,76px);margin:0;padding:4px;font-size:24px}
+.fasteningSheet .sample.selected>:first-child{outline:2px solid var(--purple);outline-offset:0}
+.fasteningSheet .sample.selected:after{width:20px;line-height:20px;font-size:13px;top:3px;right:3px}
+@container (max-width:354px){.fasteningSheet .tips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:265px){.fasteningSheet .tips{grid-template-columns:repeat(2,minmax(0,1fr))}}

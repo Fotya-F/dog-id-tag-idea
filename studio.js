@@ -1,5 +1,4 @@
 const shades=['Коралловый','Синий','Молочный','Чёрный','Олива','Сирень','Лимон','Небесный']
-const filters=['none','hue-rotate(210deg) saturate(1.3)','grayscale(.95) sepia(.24) brightness(1.6)','grayscale(1) brightness(.42)','hue-rotate(61deg) saturate(.55)','hue-rotate(265deg) saturate(.57) brightness(1.26)','hue-rotate(42deg) brightness(1.45)','hue-rotate(185deg) saturate(.7) brightness(1.46)']
 function sprite(x,y,w,h,style='',locks=false){
  return `<svg aria-hidden="true" style="${style}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice"><image href="${locks?'locks':'design'}.png" width="${locks?1774:852}" height="${locks?887:1846}"/></svg>`
 }
@@ -9,29 +8,127 @@ function beadArt(name,x,y){
  const shape=name.includes('куб')?'<rect x="-21" y="-21" width="42" height="42" rx="9"/>':name.includes('грань')?'<path d="M-10 -23H10L23 -10V10L10 23H-10L-23 10V-10Z"/>':'<circle r="23"/>'
  return `<g transform="translate(${x} ${y}) rotate(20)" fill="${color}" stroke="#36190842" stroke-width="2">${shape}<circle cx="-8" cy="-8" r="6" fill="#ffffffaa" stroke="none"/></g>`
 }
+const tones=['#ec694e','#3264bc','#f3e5cb','#333237','#818447','#aa8acb','#f2d444','#80c6e8']
+function threadColor(name){
+ const part=findPart(1,name)
+ if(part && (part.id>19 || part.color!=='#e98caf') && /^#[\da-f]{6}$/i.test(part.color))return part.color
+ return tones[shades.indexOf(name)] || (name==='Барби'?'#e98caf':'#c3aea0')
+}
+// Sweep a round textile strand along a spline. Shade the actual fibre colour,
+// leaving every pixel outside the cord transparent.
+const cordCache=new Map()
+function renderCord(color,mode){
+ const key=color+mode
+ if(cordCache.has(key))return cordCache.get(key)
+ const sample=mode==='sample', scale=sample?2:1.5
+ const canvas=document.createElement('canvas')
+ const w=canvas.width=(sample?160:852)*scale,h=canvas.height=(sample?140:520)*scale
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),pixels=img.data
+ const depth=new Float32Array(w*h),rgb=color.slice(1).match(/../g).map(c=>parseInt(c,16))
+ function tube(points,radius,layer){
+  const r=radius*scale
+  let length=0
+  for(let i=0;i<points.length-1;i++){
+   const a=points[i-1]||points[i],b=points[i],c=points[i+1],d=points[i+2]||c
+   const norm=Math.hypot(c[0]-b[0],c[1]-b[1]),steps=Math.ceil(norm*scale)
+   for(let j=0;j<=steps;j++){
+    const t=j/steps
+    function axis(k){
+     const u=b[k],v=c[k],p=(v-a[k])/2,q=(d[k]-u)/2
+     return u+t*(p+t*(3*(v-u)-2*p-q+t*(2*(u-v)+p+q)))
+    }
+    const x=axis(0)*scale,y=(axis(1)-(sample?0:300))*scale
+    const dx=c[0]-b[0],dy=c[1]-b[1]
+    const tx=dx/norm,ty=dy/norm
+    for(let py=Math.max(0,Math.floor(y-r));py<=Math.min(h-1,y+r);py++){
+     const ny=(py-y)/r
+     for(let px=Math.max(0,Math.floor(x-r));px<=Math.min(w-1,x+r);px++){
+      const nx=(px-x)/r,z2=1-nx*nx-ny*ny
+      if(z2<=0)continue
+      const index=py*w+px,z=Math.sqrt(z2)
+      if(depth[index]>=layer+z)continue
+      depth[index]=layer+z
+      // Store normals and fabric coordinates until the visible surface is known.
+      const k=index*4
+      pixels[k]=127+nx*127;pixels[k+1]=127+ny*127
+      pixels[k+2]=((length+t*norm+(nx*tx+ny*ty)*radius)%10)*25.5
+      pixels[k+3]=127+127*(ny*tx-nx*ty)
+     }
+    }
+   }
+   length+=norm
+  }
+ }
+ if(sample){
+  for(let y of [20,62,104])tube([[-30,y+39],[45,y],[108,y],[190,y+39]],19,0)
+ }else{
+  const mirror=([x,y])=>[852-x,y]
+  const tail=[[426,372],[519,360],[587,348],[666,359],[761,392]]
+  const half=[...strand,...tail]
+  tube([...half.slice(1).reverse().map(mirror),...half],13,0)
+  if(mode==='knots'){
+   for(let x of [342,510]){
+    for(let i=-1;i<=1;i++){
+     const cx=x+i*15
+     tube([[cx-7,351],[cx-3,346],[cx+3,355],[cx+5,375],[cx+2,386],[cx-5,383]],9,2)
+    }
+   }
+  }
+ }
+ for(let i=0;i<depth.length;i++){
+  if(!depth[i])continue
+  const k=4*i,nx=pixels[k]/127-1,ny=pixels[k+1]/127-1,z=depth[i]%2
+  const u=pixels[k+2]*Math.PI*2/255,v=Math.asin(pixels[k+3]/127-1)*9
+  const weave=Math.cos(u+v)*Math.cos(u-v)+.42*Math.sin(4*u+3*v)
+  const light=Math.max(0,.82*z-.49*ny-.28*nx)
+  const shade=.46+.64*light+.11*weave+.035*Math.sin(173*i)
+  const gloss=29*Math.pow(Math.max(0,.94*z-.29*ny-.16*nx),12)
+  for(let j=0;j<3;j++)pixels[k+j]=rgb[j]*shade+gloss
+  pixels[k+3]=Math.min(255,z*780)
+ }
+ ctx.putImageData(img,0,0)
+ const url=canvas.toDataURL()
+ if(cordCache.size>=32)cordCache.delete(cordCache.keys().next().value)
+ cordCache.set(key,url)
+ return url
+}
+function cordSample(name){
+ return `<svg viewBox="0 0 160 140" aria-hidden="true"><image href="${renderCord(threadColor(name),'sample')}" width="160" height="140"/></svg>`
+}
+function necklace(item,metal){
+ const lock=item.fastening==='Фиксатор'
+ return `<image class="mould" href="${renderCord(threadColor(item.color),lock?'lock':'knots')}" y="300" width="852" height="520"/>`+(lock?`<g fill="${metal}" stroke="#665443" stroke-width="2">
+ <rect x="402" y="314" width="48" height="30" rx="9"/>
+ <rect x="380" y="331" width="92" height="61" rx="20"/>
+ <path d="M398 349H454M398 359H454M398 369H454" stroke-linecap="round" stroke-width="4" opacity=".55"/></g>`:'')
+}
+function dogTag(item,attached,metal){
+ const bone='M345 834 C322 787 251 824 290 876 C245 930 319 976 346 927 Q426 918 506 927 C533 976 607 930 562 876 C601 824 530 787 507 834 Q426 841 345 834Z'
+ const name=Array.from(item.name||'').slice(0,10).join('')
+ return `<g stroke-linejoin="round">
+ ${partPhoto(4,item.shape,426,887,`
+ <path d="${bone}" fill="#9d8269" transform="translate(0 6)"/>
+ <path d="${bone}" fill="${metal}" stroke="#a48c76" stroke-width="2"/>
+ <path d="${bone}" transform="translate(426 880) scale(.93 .89) translate(-426 -880)" fill="none" stroke="#fff9" stroke-width="3"/>
+ <circle cx="426" cy="854" r="9" fill="#766556"/>
+ <text x="426" y="902" font-weight="600" font-size="${name.length>7?26:34}" text-anchor="middle" fill="#544338">${esc(name||'♡')}</text>`,180)}
+ ${attached?`<ellipse cx="426" cy="807" rx="17" ry="48" stroke-dasharray="126 16 75" stroke="#765c43" stroke-width="13" fill="none"/><ellipse cx="426" cy="807" rx="17" ry="48" stroke-dasharray="126 16 75" stroke="${metal}" stroke-width="9" fill="none"/>`:''}</g>`
+}
 function scene(model,mini=false){
- const item=model||d
- const cord=()=>item.type!=='Адресник',tag=()=>item.type!=='Шнурок'
- const uid=mini?'mini'+(++previewNumber):'studio'
- const palette=online&&findPart(1,item.color)
- const only=!cord(), lock=item.fastening==='Фиксатор', f=palette&&palette.id>19?'url(#customTone)':item.color==='Барби'?'hue-rotate(-35deg)':filters[shades.indexOf(item.color)]||'none'
- const view=mini?(only?'268 790 316 214':tag()?'60 315 732 680':'40 315 772 505'):only?'258 788 336 252':tag()?'0 303 852 755':'0 303 852 516'
- const point=(x,y,label,action)=>`<button style="left:${x}%;top:${y}%" aria-label="${label}" onclick="${action}"></button>`
- const detail=(x,y,tree)=>`<g transform="translate(${x} ${y})">${tree?'<ellipse rx="9" ry="18" stroke="#a98a47" fill="none" stroke-width="5"/><path d="M0 12L-17 37H-10L-27 59H27L10 37H17Z" fill="#227054" stroke="#d3ab54" stroke-width="4"/>':'<circle r="24" fill="url(#ceramic)"/>'}</g>`
- const art=`<div class="scene"><svg viewBox="${view}" role="img" aria-label="Эскиз · ${esc(item.color)} ${esc(item.shape)}">
- <defs><filter id="customTone" color-interpolation-filters="sRGB"><feColorMatrix values="${[1,3,5].map(i=>'0.5 0.3 0.2 0 '+(parseInt((palette?.color||'#cccccc').slice(i,i+2),16)/255-.6)).join(' ')} 0 0 0 1 0"/></filter><radialGradient id="ceramic" cx=".32" cy=".23" r=".8"><stop stop-color="#fff3dc"/><stop offset=".36" stop-color="#bf8755"/><stop offset="1" stop-color="#58321f"/></radialGradient>
- <clipPath id="rope"><path d="M55 315H795V790H445V715H405V790H55Z"/></clipPath></defs>
- ${mini?'<clipPath id="'+uid+'crop"><path d="M60 315H792V795H590V1000H263V795H60Z"/></clipPath><g clip-path="url(#'+uid+'crop)">':''}
- <image href="design.png" width="852" height="1846"/>
- ${cord()&&f!=='none'?`<g clip-path="url(#rope)"><image href="design.png" width="852" height="1846" style="filter:${f}"/></g>`:''}
- ${!tag()?'<path d="M407 753L443 753" stroke="#fbf2e7" stroke-width="52"/><svg x="399" y="720" width="54" height="71" viewBox="350 716 54 71"><image href="design.png" width="852" height="1846" style="filter:'+f+'"/></svg>':''}
- ${lock&&cord()?'<svg x="352" y="314" width="148" height="95" viewBox="1197 143 128 82"><image href="locks.png" width="1774" height="887" style="filter:'+f+'"/></svg>':''}
- ${mini?`</g>${cord()?`<rect x="396" y="334" width="60" height="52" rx="6" fill="#bab2ac"/><path d="M112 596L156 654M731 596L687 654" stroke="#fbf2e7" stroke-width="53"/>${[134,709].map((x,i)=>`<svg x="${x-37}" y="604" width="74" height="42" transform="rotate(${i?-55:55} ${x} 625)" viewBox="313 739 74 42"><image href="design.png" width="852" height="1846" style="filter:${f}"/></svg>`).join('')}`:''}${tag()?'<circle cx="426" cy="880" r="28" fill="#c6bfba"/>':''}`:''}
- ${cord()?cordParts(item,detail,mini):""}
- ${online&&findPart(4,item.shape)?.photo?partPhoto(4,item.shape,426,880,'',158):item.shape&&(!mini||item.name)?'<path d="M400 854H452V906H400Z" fill="#c6bfba"/><text x="426" y="895" text-anchor="middle" font-size="32" fill="#48403c">'+esc(item.name.slice(0,10)||(mini?'':item.shape.slice(0,10)))+'</text>':''}
- </svg>${!mini&&cord()?point(50,tag()?7.6:11.3,'Регулировка',"setModal('fastening')")+sideButton(item,-1,point,tag())+sideButton(item,1,point,tag()):''}
- ${!mini&&tag()?point(50,only?36:76,'Изменить адресник',"setCategory('Адресник')"):''}</div>`
- return art.replace(/(id="|url\(#)(customTone|ceramic|rope)/g,(_,prefix,id)=>prefix+uid+id)
+ const item=model||d, cord=item.type!=='Адресник',tag=item.type!=='Шнурок'
+ const uid='art'+(++previewNumber),metal='url(#'+uid+')'
+ const view=!cord?'238 775 376 225':tag?'0 285 852 720':'0 285 852 590'
+ const point=(x,y,label,action)=>`<button style="left:${x}%;top:${y}%" aria-label="${label}" onclick="${action}">+</button>`
+ const charm=()=>`<ellipse rx="11" ry="23" stroke="${metal}" fill="none" stroke-width="7"/><path d="M0 16L-17 39H-10L-27 61H27L10 39H17Z" fill="#227054" stroke="#d3ab54" stroke-width="4"/>`
+ return `<div class="scene"><svg viewBox="${view}" role="img" aria-label="Эскиз · ${esc(item.color)} ${esc(item.shape)}">
+ <defs><linearGradient id="${uid}" x2="95%" y2="35%"><stop stop-color="#b79778"/><stop offset=".29" stop-color="#fff5dc"/><stop offset=".63" stop-color="#ddc3a6"/><stop offset=".92" stop-color="#fff6e6"/><stop offset="1" stop-color="#c5a688"/></linearGradient></defs>
+ ${cord?necklace(item,metal)+cordParts(item,charm,mini):''}
+ ${tag?dogTag(item,cord,metal):''}</svg>
+ ${!mini&&cord?sideButton(item,-1,point,tag)+sideButton(item,1,point,tag):''}
+ ${!mini&&tag?point(50,cord?84:48,'Изменить адресник',"setCategory('Адресник')"):''}</div>`
+}
+function regulation(){
+ return `<div class="regulation"><button onclick="setModal('fastening')">Регулировка ›</button>${['Два узла','Фиксатор'].map(f=>`<button aria-pressed="${d.fastening===f}" onclick="setFastening('${f}')">${f}</button>`).join('')}</div>`
 }
 function studio(){
  const needsTag=tag()&&(!d.shape||(online&&!available(4).some(x=>x.name===d.shape)))
@@ -40,7 +137,7 @@ function studio(){
  let cats=[...(cord()?['Шнурок']:[]),...(tag()?['Адресник']:[]),...(cord()?['Бусины','Подвески']:[])]
  if(!cats.includes(category))category=cats[0]
  const first={'Новый год':0,'Рождество':2,'Моя любовь':0,'Цветочная полянка':5,'Спортик':1,'На стиле':3,'Сочный фрукт':6,'Пляжный сезон':7,'Осенний вайб':4,'Хэллоуин':3}[d.theme]||0
- let choices=shades.map((name,i)=>`<button class="sample ${d.color===name?'selected':''}" aria-pressed="${d.color===name}" onclick="setColor('${name}')">${sprite([40,237,440,643][i%4],i===0?1294:i<4?1244:1471,i===0?110:180,i===0?96:154,i===0?'transform:none':'')}${name}</button>`).sort((a,b)=>Number(b.includes(shades[first]))-Number(a.includes(shades[first]))).join('')
+ let choices=shades.map((name,i)=>`<button class="sample ${d.color===name?'selected':''}" aria-pressed="${d.color===name}" onclick="setColor('${name}')">${cordSample(name)}${name}</button>`).sort((a,b)=>Number(b.includes(shades[first]))-Number(a.includes(shades[first]))).join('')
  if(category!=='Шнурок')choices=panel()
  if(online||category==='Бусины'||category==='Подвески'){
  if(!online)stock=[
@@ -61,7 +158,7 @@ function studio(){
  return `<section class="studio"><div class="stage"><header><button aria-label="На главную" onclick="home()">${sprite(40,47,55,54,'width:60%')}</button>${sprite(379,45,95,65,'width:11cqw;margin-top:1.2cqw')}<button onclick="setModal('themes')">${sprite(728,35,78,75,'width:8.7cqw')}${esc(d.theme||'Выбрать тему')}</button></header>
  <h1>Собираем красоту</h1><p>1 из 4</p><div class="segments"><i></i><i></i><i></i><i></i></div></div>
  ${error?'<p role="alert" class="error">'+esc(error)+'</p>':''}
- ${scene()}<section class="tray"><nav>${cats.map(c=>`<button class="${category===c?'on':''}" onclick="setCategory('${c}')">${c}</button>`).join('')}</nav>
+ ${scene()}<section class="tray">${cord()?regulation():""}<nav>${cats.map(c=>`<button class="${category===c?'on':''}" onclick="setCategory('${c}')">${c}</button>`).join('')}</nav>
  ${category==='Шнурок'?'<div class="samples">'+choices+'</div>':choices}
  </section>
  ${hint?'<p class="tagHint" id="tagHint">'+hint+'</p>':''}
@@ -83,7 +180,7 @@ function tipsPanel(){
  return `<h3>Эглеты на кончиках</h3><div class="samples tips">${['',...winter.aglets].map((n,i)=>`<button class="sample ${(d.aglet||'')===n?'selected':''}" aria-pressed="${(d.aglet||'')===n}" onclick="d.aglet=winter.aglets[${i-1}]||'';save();render()">${i?'<img alt="" src="parts/aglet-'+(i-1)+'.png">':'<span class="material">—</span>'}${n||'Без эглетов'}</button>`).join('')}</div>
  <button class="primary wide" onclick="closeModal()">Готово</button>`
 }
-// Centreline samples on design.png, from the tag towards the left knot.
+// Drag targets along the cord, from the tag towards the left knot.
 const strand=[[426,773],[358,765],[294,747],[232,718],[176,676],[134,625],[105,580],[95,530],[104,482],[132,445],[176,411],[230,391],[292,377],[340,372]]
 const arc=[0]
 for(let i=1;i<strand.length;i++)arc.push(arc[i-1]+Math.hypot(...strand[i].map((x,j)=>x-strand[i-1][j])))
@@ -95,7 +192,7 @@ function onStrand(distance,side){
 }
 function cordParts(item,detail,mini){
  const tip=winter.aglets.indexOf(item.aglet)
- const caps=tip<0?'':[-1,1].map(side=>`<image class="mould" href="parts/aglet-${tip}.png" transform="translate(${426+side*337} 392) rotate(${-side*70})" x="-40" y="-40" width="80" height="80"/>`).join('')
+ const caps=tip<0?'':[-1,1].map(side=>`<image class="mould" href="parts/aglet-${tip}.png" transform="translate(${426+side*347} 397) rotate(${-side*70})" x="-40" y="-40" width="80" height="80"/>`).join('')
  return caps+arrangement(item).map(({name,pos,kind,size:step},i)=>{
    const [x,y,angle]=onStrand(Math.abs(pos),Math.sign(pos))
    const attr=mini?'':`data-oncord="${i}"`
@@ -289,5 +386,5 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])document.a
 function sideButton(item,side,point,hasTag){
  const covered=arrangement(item).some(({pos})=>Math.abs(pos-side*arc[5])<80)
  if(covered)return ''
- return side<0?point(16,hasTag?43:62.5,'Выбрать бусины',"setCategory('Бусины')"):point(83,hasTag?43:62.5,'Выбрать подвески',"setCategory('Подвески')")
+ return side<0?point(16,hasTag?47.2:57.6,'Выбрать бусины',"setCategory('Бусины')"):point(84,hasTag?47.2:57.6,'Выбрать подвески',"setCategory('Подвески')")
 }

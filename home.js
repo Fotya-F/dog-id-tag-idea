@@ -54,14 +54,4 @@ function landing(){
  ${orders.length?'<div class="pieces">'+orders.map((o,i)=>card(o,'openOrder('+i+')')).join('')+'</div>':records.length?'':'<p id="emptyOrders">Здесь появятся готовые сборки.</p>'}</section></section></div>
  ${online?'':'<p class="demoNote">Демо · Заказ останется в браузере и не уйдёт мастеру.</p>'}</div>`
 }
-function miniature(item){
- const code=scene(item,true)
- if(!code.includes('href="design.png"'))return code
- const id='paper'+previewNumber
- // Fade the light backdrop of the source photograph, leaving the parts intact.
- const filter=`<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4 -4 -4 1 10.55"/></filter>`
- let art=code.replace('<defs>','<defs>'+filter).replaceAll('<image href="design.png"',`<image filter="url(#${id})" href="design.png"`)
- art=art.replaceAll('style="filter:',`style="filter:url(#${id}) `)
- if(item.type==='Шнурок')art=art.replace('H590V1000H263V795','H263V795')
- return art
-}
+function miniature(item){return scene(item,true)}

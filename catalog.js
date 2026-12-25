@@ -8,8 +8,7 @@ function picture(x){
  if(!x.kind)return '<img alt="" src="'+P(themeIds[x.id-1]||10603207)+'">'
  if(x.kind===2&&x.asset!=null)return winterIcon(x.asset)
  if(x.kind===2)return beadIcon(x)
- const i=x.id-11
- if(x.kind===1&&i>=0&&i<8)return sprite([40,237,440,643][i%4],i===0?1294:i<4?1244:1471,i===0?110:180,i===0?96:154)
+ if(x.kind===1)return cordSample(x.name)
  if(x.kind===4)return sprite(280,797,290,184)
  return '<span class="material" style="background:'+esc(x.kind===1?x.color:'#f8efe7')+'">'+(['','','🟤','🌲'][x.kind]||'')+'</span>'
 }

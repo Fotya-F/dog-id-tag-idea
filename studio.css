@@ -65,7 +65,7 @@
 .pearl.cube{border-radius:22%;transform:rotate(14deg)}.pearl.facet{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
 
 .chip{align-self:flex-start}
-.mini{mix-blend-mode:multiply}
+
 .mini svg svg{width:revert;height:revert}
 .sample img.winter,.tips img{object-fit:contain;background:#faf2e9;padding:3%}
 .tips{margin:16px 0}
@@ -196,3 +196,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .studio .tray{border-radius:6cqw 6cqw 0 0;background:#f1edff}
 .studio .stepper.filled{background:var(--lime)}
 @media(max-width:360px){.dogHero p{font-size:3.85cqw}.draftCard b{font-size:4.2cqw}}
+
+.studio .scene button{width:9%;background:#fffaf4;color:#633f31;font:500 6cqw/1 Arial;box-shadow:0 2px 6px #542e202b;border:1px solid #e4cbb8}
+.studio .scene button[aria-label="Изменить адресник"]{width:32%;height:19%;background:transparent;box-shadow:none;border:0;color:transparent}
+.regulation{display:flex;align-items:center;gap:1cqw;margin-bottom:3cqw;background:var(--milk);border-radius:3cqw;padding:1cqw}
+.regulation button{font-size:3.45cqw;min-height:9cqw;flex:1;border-radius:2.3cqw}
+.regulation button:first-child{flex:1.35;font-weight:600}
+.regulation button[aria-pressed=true]{background:var(--lime);font-weight:700}

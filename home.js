@@ -14,22 +14,45 @@ function beadIcon(part){
  return '<span class="material"><i class="pearl '+(part.name.includes('куб')?'cube':part.name.includes('грань')?'facet':'')+'" style="background-color:'+esc(part.color)+'"></i></span>'
 }
 function card(o,action){
- const status=o.status||'Продолжить сборку'
- const title=[o.theme||'Без темы',o.name].filter(Boolean).join(' · ')
- return `<button class="piece" onclick="${action}" aria-label="${esc([title,o.type,status].join(', '))}">
- <span class="chip state${statuses.indexOf(status)+1}">${esc(status)}</span>
- <span class="mini">${scene({...empty(),...o},true)}</span>
- <strong>${esc(title)}</strong><small>${esc(o.type)}</small></button>`
+ const item={...empty(),...o}
+ const title=[o.name,o.type==='Адресник'?o.shape:o.color].filter(Boolean).join(' · ')
+ const name=(!o.name&&o.type==='Шнурок'&&o.color&&/ый$|ий$/.test(o.color))?o.color+' шнурок':o.type+(title?' · '+title:'')
+ const preview=`<span class="mini">${miniature(item)}</span>`
+ if(!o.status){
+  const count=item.beads.length, details=[]
+  if(count)details.push(count+' '+({one:'бусина',few:'бусины',many:'бусин'}[new Intl.PluralRules('ru').select(count)]))
+  if(item.charms.length)details.push('Подвески × '+item.charms.length)
+  if(o.theme)details.push(o.theme)
+  if(!online)details.push('от '+demoPrice(item)+' ₽')
+  return `<button class="draftCard" onclick="${action}">${preview}<span><strong>${esc(name)}</strong><small>${esc(details.join(' · '))}</small><b>Продолжить сборку →</b></span></button>`
+ }
+ return `<button class="piece" onclick="${action}"><span class="chip state${statuses.indexOf(o.status)+1}">${esc(o.status)}</span>${preview}<strong>${esc(name)}</strong><small>${esc(o.theme||o.shape||'')}</small></button>`
 }
 function landing(){
  const drafts=(d.type?card(d,'resume()'):'')+shelf().map((o,i)=>card(o,'switchDraft('+i+')')).join('')
+ const hasOrders=orders.length||records.length
  return `<div class="landing">
- <header>${bone}<button aria-label="Профиль" onclick="byId('profile').showModal()"><svg viewBox="0 0 24 24" width="25" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></header>
- <dialog id="profile"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2>Мой профиль</h2><p>Заказы и черновики привязаны к этому браузеру.</p><button class="primary" onclick="byId('profile').close();byId('collection').scrollIntoView()">Мои украшения</button></dialog>
- <p style="padding:10px;background:#fff0dd;border-radius:12px;font-size:14px">Демоверсия. Заказ останется в этом браузере и не отправится мастеру. Используйте вымышленные данные.</p><section class="dogHero"><h1>Хорошая девочка,<br>отличный вкус!</h1><p>Соберём украшение по вашим<br>пожеланиям, а любимка соберёт<br>комплименты.</p></section>
- <button class="createPiece" onclick="startNew()">Собрать украшение <span>→</span></button>
- <section id="collection">${drafts?'<h2>Черновики</h2><div class="pieces">'+drafts+'</div>':''}
- <h2>Мои заказы</h2><div class="pieces" id="records">${listOrders()}</div>
- ${orders.length?'<div class="pieces">'+orders.map((o,i)=>card(o,'openOrder('+i+')')).join('')+'</div>':records.length?'':'<p id="emptyOrders">Пока пусто. А хвостик уже ждёт обновку!</p>'}</section></div>`
+ <header><span class="brand">${bone}Адресники</span>${online?'':'<span class="demoBadge">Демо</span>'}<button onclick="const el=document.querySelector('#collection h2');el.tabIndex=-1;el.focus();el.scrollIntoView()">Мои украшения</button></header>
+ <div class="homeGrid">
+ <div class="intro">
+ <section class="dogHero"><div><h1>Хорошая девочка,<br>отличный вкус!</h1></div><p>Соберём украшение по вашим пожеланиям, а любимка соберёт комплименты.</p></section>
+ <p class="offer">Шнурок, адресник или всё сразу</p>
+ <button class="createPiece" onclick="startNew()">Собрать украшение <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 14 14 2l-2 8h11L9 23l3-9Z"/></svg></button>
+ ${online?'':'<p class="demoNote">Заказ останется в браузере и не уйдёт мастеру.</p>'}
+ </div>
+ <section id="collection" tabindex="-1">${drafts?'<h2>Черновики</h2><div class="draftRow">'+drafts+'</div>':''}
+ <section class="history" ${drafts&&!hasOrders?'hidden':''}><h2>Мои заказы</h2><div class="pieces" id="records">${listOrders()}</div>
+ ${orders.length?'<div class="pieces">'+orders.map((o,i)=>card(o,'openOrder('+i+')')).join('')+'</div>':records.length?'':'<p id="emptyOrders">'+bone+'Здесь появятся готовые сборки.</p>'}</section></section></div></div>`
 }
 
+function miniature(item){
+ const code=scene(item,true)
+ if(!code.includes('href="design.png"'))return code
+ const id='paper'+previewNumber
+ // Fade the light backdrop of the source photograph, leaving the parts intact.
+ const filter=`<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4 -4 -4 1 10.55"/></filter>`
+ let art=code.replace('<defs>','<defs>'+filter).replaceAll('<image href="design.png"',`<image filter="url(#${id})" href="design.png"`)
+ art=art.replaceAll('style="filter:',`style="filter:url(#${id}) `)
+ if(item.type==='Шнурок')art=art.replace('H590V1000H263V795','H263V795')
+ return art
+}

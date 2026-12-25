@@ -42,8 +42,13 @@ function studio(){
  const first={'Новый год':0,'Рождество':2,'Моя любовь':0,'Цветочная полянка':5,'Спортик':1,'На стиле':3,'Сочный фрукт':6,'Пляжный сезон':7,'Осенний вайб':4,'Хэллоуин':3}[d.theme]||0
  let choices=shades.map((name,i)=>`<button class="sample ${d.color===name?'selected':''}" aria-pressed="${d.color===name}" onclick="setColor('${name}')">${sprite([40,237,440,643][i%4],i===0?1294:i<4?1244:1471,i===0?110:180,i===0?96:154,i===0?'transform:none':'')}${name}</button>`).sort((a,b)=>Number(b.includes(shades[first]))-Number(a.includes(shades[first]))).join('')
  if(category!=='Шнурок')choices=panel()
- if(!online&&category==='Бусины'&&(!d.theme||['Новый год','Рождество'].includes(d.theme)))choices+=winterSamples()
- if(online){
+ if(online||category==='Бусины'||category==='Подвески'){
+ if(!online)stock=[
+  {id:1,kind:2,name:'Керамическая бусина',color:'#a77955',themes:[]},
+  {id:2,kind:3,name:'Ёлочка',themes:[]},
+  ...(!d.theme||['Новый год','Рождество'].includes(d.theme)
+    ?winter.beads.map((name,asset)=>({id:asset+3,kind:2,name,asset,themes:[]})):[])
+ ]
  const k=['','Шнурок','Бусины','Подвески','Адресник'].indexOf(category)
  choices=samples(k)
  if(!available(k).length){

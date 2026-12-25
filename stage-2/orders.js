@@ -38,7 +38,10 @@ function receipt(o){
  return [o.type,o.theme,o.name,o.phone,o.neck&&o.neck+' см',o.wishes&&'Пожелания · '+o.wishes,items(o),'Самовывоз · Любимые лапки',o.estimate&&'Предварительно от '+o.estimate+' ₽',o.period].filter(Boolean).join('\n')
 }
 function listOrders(){
- if(!admin)return records.map((o,i)=>card(o,'showRecord('+i+')')).join('')
+ if(!admin){
+  const priority=o=>o.status!=='Получен'&&o.messages?.at(-1)?.[0]==='Мастер'?1:0
+  return records.map((o,i)=>({o,i})).sort((a,b)=>priority(b.o)-priority(a.o)).map(({o,i})=>card(o,'showRecord('+i+')')).join('')
+ }
  return records.map((o,i)=>`<button class="order" onclick="showRecord(${i})"><strong>${esc(o.type)} · ${esc(o.name||o.theme)}</strong><small>${esc(o.status)} · ${new Date(o.createdAt).toLocaleDateString('ru-RU')} →</small></button>`).join('')
 }
 function showRecord(i){current=records[i].id;screen='record';recordView();scrollTo(0,0)}
@@ -85,7 +88,10 @@ function syncView(previous){
  if(screen==='home'){
   const list=document.getElementById('records')
   if(list)list.innerHTML=listOrders()||(admin?'<p>Пока нет заказов</p>':'')
-  document.getElementById('emptyOrders')?.remove()
+  if(records.length){
+   document.getElementById('emptyOrders')?.remove()
+   if(!admin&&list)list.closest('.history').hidden=false
+  }
  }else if(screen==='record'){
   const old=previous.find(x=>x.id===current)
   const o=records.find(x=>x.id===current)

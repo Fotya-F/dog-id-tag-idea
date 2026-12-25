@@ -117,7 +117,7 @@ function dogTag(item,attached,metal){
 function scene(model,mini=false){
  const item=model||d, cord=item.type!=='Адресник',tag=item.type!=='Шнурок'
  const uid='art'+(++previewNumber),metal='url(#'+uid+')'
- const view=!cord?'238 775 376 225':tag?'0 285 852 720':'0 285 852 590'
+ const view=!cord?'238 775 376 225':tag?'0 285 852 720':'0 285 852 605'
  const point=(x,y,label,action)=>`<button style="left:${x}%;top:${y}%" aria-label="${label}" onclick="${action}">+</button>`
  const charm=()=>`<ellipse rx="11" ry="23" stroke="${metal}" fill="none" stroke-width="7"/><path d="M0 16L-17 39H-10L-27 61H27L10 39H17Z" fill="#227054" stroke="#d3ab54" stroke-width="4"/>`
  return `<div class="scene"><svg viewBox="${view}" role="img" aria-label="Эскиз · ${esc(item.color)} ${esc(item.shape)}">
@@ -142,6 +142,9 @@ function studio(){
  if(online||category==='Бусины'||category==='Подвески'){
  if(!online)stock=[
   {id:1,kind:2,name:'Керамическая бусина',color:'#a77955',themes:[]},
+  ...extras.materials.map((name,i)=>({id:100+i,kind:2,name,asset:21+i,themes:[]})),
+  ...(!d.theme||['Новый год','Рождество'].includes(d.theme)
+    ?extras.charms.map((name,asset)=>({id:200+asset,kind:3,name,asset,themes:[]})):[]),
   {id:2,kind:3,name:'Ёлочка',themes:[]},
   ...(!d.theme||['Новый год','Рождество'].includes(d.theme)
     ?winter.beads.map((name,asset)=>({id:asset+3,kind:2,name,asset,themes:[]})):[])
@@ -197,10 +200,18 @@ function cordParts(item,detail,mini){
    const [x,y,angle]=onStrand(Math.abs(pos),Math.sign(pos))
    const attr=mini?'':`data-oncord="${i}"`
    const hit=`<circle cy="${kind===3?19:0}" r="${Math.min(60,step*.6)}" fill="transparent"/>`
-   if(kind===3)return `<g ${attr} transform="translate(${x} ${y}) scale(${step/68})">${hit}${partPhoto(3,name,0,18,detail(0,0,true),66)}</g>`
+   if(kind===3){
+    const id=findPart(3,name)?.asset??extras.charms.indexOf(name)
+    const pendant=id<0?detail():`<g class="mould">
+      <ellipse rx="8" ry="17" stroke="#99632f" stroke-width="5" fill="none"/>
+      <image href="parts/charm-${id}.svg" x="-35" y="10.7" width="70" height="84"/>
+      <path d="M-8 0 Q-8 17 0 17 Q8 17 8 0" fill="none" stroke="#f8dfa7" stroke-width="3"/>
+     </g>`
+    return `<g ${attr} transform="translate(${x} ${y}) scale(${Math.min(1,step/85)})">${hit}${partPhoto(3,name,0,18,pendant,66)}</g>`
+   }
    const part=findPart(2,name)
-   const id=part?.asset??winter.beads.indexOf(name)
-   const size=Math.min(116,step*1.1)
+   const id=part?.asset??[...winter.beads,...extras.materials].indexOf(name)
+   const size=id>=21?Math.min(id>=31?104:82,step*1.04):Math.min(116,step*1.1)
    const art=id>=0?`<image class="mould" href="parts/bead-${id}.png" x="${-size/2}" y="${-size/2-2}" width="${size}" height="${size}"/>`:`<g transform="scale(${step/53})">${beadArt(name,0,0)}</g>`
    return `<g ${attr} transform="translate(${x} ${y}) rotate(${angle})">${hit}${partPhoto(2,name,0,0,art,Math.min(101,step))}</g>`
  }).join('')
@@ -214,7 +225,7 @@ function grouped(names){
 }
 function partTile(x){
  const n=d[partKey(x.kind)].filter(name=>name===x.name).length
- return `<div class="partTile"><button class="sample ${n?'selected':''}" data-part="${x.id}" onclick="adjustPart(${x.id},1)" aria-label="Добавить: ${esc(x.name)}">${picture(x)}<span>${esc(x.name)}</span></button>
+ return `<div class="partTile"><button class="sample ${n?'selected':''}" data-part="${x.id}" onclick="adjustPart(${x.id},1)" aria-label="Добавить: ${esc(x.name)}">${picture(x)}<span>${esc(x.name)}${x.kind===2&&x.asset>=22&&x.asset<=28?'<small style="display:block">Отверстие 3,8 мм</small>':''}</span></button>
 ${n ? ` <div class="stepper filled" role="group" aria-label="${esc(x.name)}"><button aria-label="Уменьшить: ${esc(x.name)}" onclick="adjustPart(${x.id},-1)">−</button><output>${n}</output><button aria-label="Увеличить: ${esc(x.name)}" onclick="adjustPart(${x.id},1)">+</button></div>` : ''}</div>`
 }
 // Signed arc lengths run from the left knot through the centre to the right knot.
@@ -386,5 +397,5 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])document.a
 function sideButton(item,side,point,hasTag){
  const covered=arrangement(item).some(({pos})=>Math.abs(pos-side*arc[5])<80)
  if(covered)return ''
- return side<0?point(16,hasTag?47.2:57.6,'Выбрать бусины',"setCategory('Бусины')"):point(84,hasTag?47.2:57.6,'Выбрать подвески',"setCategory('Подвески')")
+ return side<0?point(16,hasTag?47.2:56.2,'Выбрать бусины',"setCategory('Бусины')"):point(84,hasTag?47.2:56.2,'Выбрать подвески',"setCategory('Подвески')")
 }

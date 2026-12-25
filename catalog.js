@@ -6,6 +6,7 @@ const available=k=>stock.filter(x=>x.kind===k&&(!d.theme||!x.themes.length||x.th
 function picture(x){
  if(x.photo)return '<img alt="" src="/photo/'+x.id+'?v='+stamp+'">'
  if(!x.kind)return '<img alt="" src="'+P(themeIds[x.id-1]||10603207)+'">'
+ if(x.kind===3&&x.asset!=null)return `<img class="winter" alt="" src="parts/charm-${x.asset}.svg">`
  if(x.kind===2&&x.asset!=null)return winterIcon(x.asset)
  if(x.kind===2)return beadIcon(x)
  if(x.kind===1)return cordSample(x.name)

@@ -150,12 +150,12 @@ function studio(){
     ?winter.beads.map((name,asset)=>({id:asset+3,kind:2,name,asset,themes:[]})):[])
  ]
  const k=['','Шнурок','Бусины','Подвески','Адресник'].indexOf(category)
- choices=samples(k)
+ choices=k===2||k===3?'':samples(k)
  if(!available(k).length){
   const reset=d.theme&&stock.some(x=>x.kind===k)
   choices=`<div style="grid-column:1/-1"><p class="muted">${reset?'Для этой темы нет вариантов.':'Сейчас нет доступных вариантов.'}</p>${reset?'<button class="text-btn" onclick="setTheme(\'\')">Показать все материалы</button>':(k===1||k===4)?'<button class="text-btn" onclick="home()">Сохранить черновик и выйти</button>':''}</div>`
  }
- if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Нажмите на деталь, чтобы добавить. Удерживайте, чтобы перенести.</p><div class="samples partsGrid">'+choices+'</div>'
+ if((k===2||k===3)&&available(k).length)choices=partPicker(k)
  else if(k!==1)choices='<div class="samples">'+choices+'</div><p class="muted">'+(k===4?'Выбери форму. Кличку и телефон добавим дальше.':'Повторное нажатие убирает деталь. Можно пропустить.')+'</p>'
  }
  return `<section class="studio"><div class="stage"><header><button aria-label="На главную" onclick="home()">${sprite(40,47,55,54,'width:60%')}</button>${sprite(379,45,95,65,'width:11cqw;margin-top:1.2cqw')}<button onclick="setModal('themes')">${sprite(728,35,78,75,'width:8.7cqw')}${esc(d.theme||'Выбрать тему')}</button></header>
@@ -223,9 +223,9 @@ function grouped(names){
  for(const n of names)counts.set(n,(counts.get(n)||0)+1)
  return [...counts].map(([n,q])=>q===1?n:n+' × '+q)
 }
-function partTile(x){
+function partTile(x,label=x.name){
  const n=d[partKey(x.kind)].filter(name=>name===x.name).length
- return `<div class="partTile"><button class="sample ${n?'selected':''}" data-part="${x.id}" onclick="adjustPart(${x.id},1)" aria-label="Добавить: ${esc(x.name)}">${picture(x)}<span>${esc(x.name)}${x.kind===2&&x.asset>=22&&x.asset<=28?'<small style="display:block">Отверстие 3,8 мм</small>':''}</span></button>
+ return `<div class="partTile"><button class="sample ${n?'selected':''}" data-part="${x.id}" onclick="adjustPart(${x.id},1)" aria-label="Добавить: ${esc(x.name)}">${picture(x)}<span>${esc(label)}${x.kind===2&&x.asset>=22&&x.asset<=28?'<small style="display:block">Отверстие 3,8 мм</small>':''}</span></button>
 ${n ? ` <div class="stepper filled" role="group" aria-label="${esc(x.name)}"><button aria-label="Уменьшить: ${esc(x.name)}" onclick="adjustPart(${x.id},-1)">−</button><output>${n}</output><button aria-label="Увеличить: ${esc(x.name)}" onclick="adjustPart(${x.id},1)">+</button></div>` : ''}</div>`
 }
 // Signed arc lengths run from the left knot through the centre to the right knot.
@@ -398,4 +398,64 @@ function sideButton(item,side,point,hasTag){
  const covered=arrangement(item).some(({pos})=>Math.abs(pos-side*arc[5])<80)
  if(covered)return ''
  return side<0?point(16,hasTag?47.2:56.2,'Выбрать бусины',"setCategory('Бусины')"):point(84,hasTag?47.2:56.2,'Выбрать подвески',"setCategory('Подвески')")
+}
+
+// Group only the visible catalog entries. Layout and quantities still use individual part names.
+const families=[
+ [2,'Узелок',Array.from({length:12},(_,i)=>31+i),true],
+ [2,'Керамика',[22,23,24,25,26,27,28],true],
+ [2,'Ёлочка',[0,4,15,16,17]],
+ [2,'Звезда',[1,3,9,10]],
+ [2,'Колокольчик',[2,14,20]],
+ [2,'Шар',[5,8,11,18]],
+ [2,'Сердце',[6,7,13,19]],
+ [3,'Ёлочка',[0,4,6,13]],
+ [3,'Варежка',[5,14]],
+ [3,'Снеговик',[9,10]],
+ [3,'Олень',[2,11,15]],
+ [3,'Санта',[3,12,16]]
+]
+let familyIndex=-1, familyScroll=0
+function showFamily(index){
+ const old=familyIndex
+ if(index>=0)familyScroll=document.querySelector('.partsGrid').scrollTop
+ familyIndex=index
+ render()
+ const grid=document.querySelector('.partsGrid')
+ if(index<0)grid.scrollTop=familyScroll
+ document.querySelector(index<0?`[data-family="${old}"]`:'.familyBack')?.focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!modal&&document.querySelector('.familyBack'))showFamily(-1)
+})
+function partPicker(kind){
+ const groups=new Map()
+ for(const x of available(kind)){
+  const id=families.findIndex(([k,title,assets])=>k===kind&&(assets.includes(x.asset)||
+   (k===3&&title==='Ёлочка'&&x.asset==null&&x.name==='Ёлочка')))
+  const key=id<0?'single'+x.id:id
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(x)
+ }
+ const active=groups.get(familyIndex)
+ const grid=html=>`<div class="samples partsGrid">${html}</div>`
+ if(active?.length>1){
+  const [,title,,colors]=families[familyIndex]
+  return `<div class="familyHead"><button class="familyBack" onclick="showFamily(-1)">‹ Назад</button><strong>${title}</strong><span>${active.length} ${colors?'цветов':active.length<5?'варианта':'вариантов'}</span></div>`+
+   grid(active.map(x=>partTile(x,colors?x.name.split(' · ').at(-1):x.name)).join(''))
+ }
+ familyIndex=-1
+ const chosen=d[partKey(kind)]
+ const tiles=Array.from(groups,([id,items])=>{
+  if(items.length===1)return partTile(items[0])
+  const [,title,,colors]=families[id]
+  const picked=chosen.filter(name=>items.some(x=>x.name===name))
+  const cover=items.find(x=>x.name===picked.at(-1))||items[0]
+  const count=items.length
+  const label=count+' '+(colors?'цветов':count<5?'варианта':'вариантов')
+  return `<div class="partTile"><button class="sample family" data-family="${id}" data-part="${cover.id}" onclick="showFamily(${id})" aria-label="${title}, ${label}, на шнурке ${picked.length}">
+    ${picture(cover)}${picked.length?`<b class="familyCount">×${picked.length}</b>`:''}
+    <span>${title}<small>${label} ›</small></span></button></div>`
+ }).join('')
+ return '<p class="partHelp">Нажмите, чтобы выбрать деталь. Удерживайте, чтобы перенести её на шнурок.</p>'+grid(tiles)
 }

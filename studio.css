@@ -203,3 +203,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .regulation button{font-size:3.45cqw;min-height:9cqw;flex:1;border-radius:2.3cqw}
 .regulation button:first-child{flex:1.35;font-weight:600}
 .regulation button[aria-pressed=true]{background:var(--lime);font-weight:700}
+.familyHead{display:flex;align-items:center;justify-content:space-between;margin:-3cqw 0 2cqw;gap:6px;font-size:3.5cqw}
+.familyHead strong{font-size:4cqw}
+.familyHead span{color:var(--muted)}
+.familyBack,.family small{color:var(--link);background:var(--soft);border-radius:24px;font-weight:600}
+.familyBack{padding:0 12px;min-height:40px}
+.family small{display:block;width:fit-content;margin:4px auto 0;padding:4px 8px;font-size:max(11px,3cqw)}
+.familyCount{position:absolute;top:5px;right:4px;background:var(--lime);color:var(--ink);border-radius:18px;padding:3px 7px}
+.partTile .sample.family{cursor:pointer}

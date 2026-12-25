@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({},404)
         if name.startswith(('parts/bead-','parts/aglet-')) and name.endswith('.png') and name.split('-')[-1][:-4].isdigit() and Path(name).name==name[6:] and (root/name).is_file():
             return self.send((root/name).read_bytes(),200,'image/png')
-        if name not in ('parts.js','index.html','studio.js','studio.css','design.png','locks.png','dog.png','home.js','orders.js','catalog.js'):
+        if name not in ('parts.js','index.html','studio.js','studio.css','design.png','locks.png','dog.png','hero-doberman.png','products-orange.png','home.js','orders.js','catalog.js'):
             return self.send({},404)
         self.send((root/name).read_bytes(),200,{'png':'image/png','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]])
     def do_POST(self):

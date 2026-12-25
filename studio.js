@@ -55,7 +55,7 @@ function studio(){
   const reset=d.theme&&stock.some(x=>x.kind===k)
   choices=`<div style="grid-column:1/-1"><p class="muted">${reset?'Для этой темы нет вариантов.':'Сейчас нет доступных вариантов.'}</p>${reset?'<button class="text-btn" onclick="setTheme(\'\')">Показать все материалы</button>':(k===1||k===4)?'<button class="text-btn" onclick="home()">Сохранить черновик и выйти</button>':''}</div>`
  }
- if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Листайте для выбора. Удерживайте деталь для переноса или нажмите «+».</p><div class="samples partsGrid">'+choices+'</div>'
+ if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Нажмите на деталь, чтобы добавить. Удерживайте, чтобы перенести.</p><div class="samples partsGrid">'+choices+'</div>'
  else if(k!==1)choices='<div class="samples">'+choices+'</div><p class="muted">'+(k===4?'Выбери форму. Кличку и телефон добавим дальше.':'Повторное нажатие убирает деталь. Можно пропустить.')+'</p>'
  }
  return `<section class="studio"><div class="stage"><header><button aria-label="На главную" onclick="home()">${sprite(40,47,55,54,'width:60%')}</button>${sprite(379,45,95,65,'width:11cqw;margin-top:1.2cqw')}<button onclick="setModal('themes')">${sprite(728,35,78,75,'width:8.7cqw')}${esc(d.theme||'Выбрать тему')}</button></header>
@@ -118,7 +118,7 @@ function grouped(names){
 function partTile(x){
  const n=d[partKey(x.kind)].filter(name=>name===x.name).length
  return `<div class="partTile"><button class="sample ${n?'selected':''}" data-part="${x.id}" onclick="adjustPart(${x.id},1)" aria-label="Добавить: ${esc(x.name)}">${picture(x)}<span>${esc(x.name)}</span></button>
- <div class="stepper ${n?'filled':''}" role="group" aria-label="${esc(x.name)}"><button aria-label="Уменьшить: ${esc(x.name)}" ${n?'':'disabled'} onclick="adjustPart(${x.id},-1)">−</button><output>${n}</output><button aria-label="Увеличить: ${esc(x.name)}" onclick="adjustPart(${x.id},1)">+</button></div></div>`
+${n ? ` <div class="stepper filled" role="group" aria-label="${esc(x.name)}"><button aria-label="Уменьшить: ${esc(x.name)}" onclick="adjustPart(${x.id},-1)">−</button><output>${n}</output><button aria-label="Увеличить: ${esc(x.name)}" onclick="adjustPart(${x.id},1)">+</button></div>` : ''}</div>`
 }
 // Signed arc lengths run from the left knot through the centre to the right knot.
 function arrangement(item){

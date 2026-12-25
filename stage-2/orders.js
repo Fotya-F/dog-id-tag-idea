@@ -31,7 +31,7 @@ function items(o){
  else a.push('Бусины на выбор мастера')
  if(o.charms.length)a.push(...grouped(o.charms),'Соединительное кольцо × '+o.charms.length)
  }
- if(o.type!=='Шнурок')a.push(o.shape+' · 3D-печать, UV-смола')
+ if(o.type!=='Шнурок')a.push(tagSummary(o)+' · смола или пластик со смолой')
  return a.join('\n')
 }
 function receipt(o){

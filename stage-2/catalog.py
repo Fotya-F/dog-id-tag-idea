@@ -43,6 +43,13 @@ def initialize(db):
         for i,name in enumerate(winter['beads']):
             c.execute('INSERT OR IGNORE INTO catalog(kind,name,price,theme,active,color,themes,asset) VALUES(2,?,1000,0,1,?, ?,?)',(name,'#c98b5c',holidays,i))
 
+    for asset,shape in enumerate(['Косточка','Кружок','Ромбик','Снежинка','Сердечко']):
+        c.execute('UPDATE catalog SET asset=? WHERE kind=4 AND name=? AND asset IS NULL',(asset,shape))
+        if asset:
+            c.execute('''INSERT OR IGNORE INTO catalog(kind,name,price,theme,active,color,themes,asset)
+                         SELECT 4,?,0,0,1,'#292436','[]',? WHERE NOT EXISTS
+                         (SELECT 1 FROM catalog WHERE kind=4 AND asset=?)''',(shape,asset,asset))
+
 def catalog(c,admin=False):
     c.row_factory=sqlite3.Row
     rows=[dict(r) for r in c.execute('SELECT id,kind,name,price,themes,active,photo IS NOT NULL AS photo,color,asset FROM catalog ORDER BY id')]

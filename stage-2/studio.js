@@ -102,18 +102,6 @@ function necklace(item,metal){
  <rect x="380" y="331" width="92" height="61" rx="20"/>
  <path d="M398 349H454M398 359H454M398 369H454" stroke-linecap="round" stroke-width="4" opacity=".55"/></g>`:'')
 }
-function dogTag(item,attached,metal){
- const bone='M345 834 C322 787 251 824 290 876 C245 930 319 976 346 927 Q426 918 506 927 C533 976 607 930 562 876 C601 824 530 787 507 834 Q426 841 345 834Z'
- const name=Array.from(item.name||'').slice(0,10).join('')
- return `<g stroke-linejoin="round">
- ${partPhoto(4,item.shape,426,887,`
- <path d="${bone}" fill="#9d8269" transform="translate(0 6)"/>
- <path d="${bone}" fill="${metal}" stroke="#a48c76" stroke-width="2"/>
- <path d="${bone}" transform="translate(426 880) scale(.93 .89) translate(-426 -880)" fill="none" stroke="#fff9" stroke-width="3"/>
- <circle cx="426" cy="854" r="9" fill="#766556"/>
- <text x="426" y="902" font-weight="600" font-size="${name.length>7?26:34}" text-anchor="middle" fill="#544338">${esc(name||'♡')}</text>`,180)}
- ${attached?`<ellipse cx="426" cy="807" rx="17" ry="48" stroke-dasharray="126 16 75" stroke="#765c43" stroke-width="13" fill="none"/><ellipse cx="426" cy="807" rx="17" ry="48" stroke-dasharray="126 16 75" stroke="${metal}" stroke-width="9" fill="none"/>`:''}</g>`
-}
 function scene(model,mini=false){
  const item=model||d, cord=item.type!=='Адресник',tag=item.type!=='Шнурок'
  const uid='art'+(++previewNumber),metal='url(#'+uid+')'
@@ -152,9 +140,10 @@ function studio(){
   const reset=d.theme&&stock.some(x=>x.kind===k)
   choices=`<div style="grid-column:1/-1"><p class="muted">${reset?'Для этой темы нет вариантов.':'Сейчас нет доступных вариантов.'}</p>${reset?'<button class="text-btn" onclick="setTheme(\'\')">Показать все материалы</button>':(k===1||k===4)?'<button class="text-btn" onclick="home()">Сохранить черновик и выйти</button>':''}</div>`
  }
- if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Нажмите на деталь, чтобы добавить. Удерживайте, чтобы перенести.</p><div class="samples partsGrid">'+choices+'</div>'
+ if((k===2||k===3)&&available(k).length)choices='<p class="partHelp">Нажмите для выбора. Чтобы снять деталь, оттащите её подальше от шнурка.</p><div class="samples partsGrid">'+choices+'</div>'
  else if(k!==1)choices='<div class="samples">'+choices+'</div><p class="muted">'+(k===4?'Выбери форму. Кличку и телефон добавим дальше.':'Повторное нажатие убирает деталь. Можно пропустить.')+'</p>'
  }
+ if(category==='Адресник'&&(!online||available(4).length))choices=tagOptions()
  return `<section class="studio"><div class="stage"><header><button aria-label="На главную" onclick="home()">${sprite(40,47,55,54,'width:60%')}</button>${sprite(379,45,95,65,'width:11cqw;margin-top:1.2cqw')}<button onclick="setModal('themes')">${sprite(728,35,78,75,'width:8.7cqw')}${esc(d.theme||'Выбрать тему')}</button></header>
  <h1>Собираем красоту</h1><p>1 из 4</p><div class="segments"><i></i><i></i><i></i><i></i></div></div>
  ${error?'<p role="alert" class="error">'+esc(error)+'</p>':''}
@@ -300,7 +289,19 @@ function nearestPoint(svg,e){
    result=side*Math.max(53,Math.min(arc.at(-1)-10,arc[i-1]+t*(arc[i]-arc[i-1])))
   }
  }
- return best<125?result:null
+ // The band between snap and discard deliberately cancels a drop.
+ return {pos:best<125?result:null,discard:best>160&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>46}
+}
+function removeFromCord(parts,index){
+ const previous=parts.map(p=>({...p}))
+ parts.splice(index,1)
+ applyParts(parts)
+ const undo=document.createElement('div')
+ undo.className='cordNotice undoPart'
+ undo.innerHTML='<span role="status">Деталь снята</span><button type="button">Вернуть</button>'
+ document.querySelector('.studio').append(undo)
+ undo.querySelector('button').onclick=()=>applyParts(previous)
+ setTimeout(()=>undo.remove(),6000)
 }
 document.addEventListener('dragstart',e=>{
  if(e.target.closest('[data-part],[data-oncord]'))e.preventDefault()
@@ -351,7 +352,19 @@ document.addEventListener('pointermove',e=>{
   drag.ghost=ghost
   source.classList.add('moving')
  }
- const pos=nearestPoint(svg,e)
+ const {pos,discard}=nearestPoint(svg,e)
+ if(drag.index!=null){
+  if(!drag.notice){
+   drag.notice=document.createElement('div')
+   drag.notice.className='cordNotice dragNotice'
+   document.body.append(drag.notice)
+  }
+  drag.discard=discard
+  drag.ghost.classList.toggle('discard',discard)
+  drag.notice.classList.toggle('discard',discard)
+  drag.notice.classList.toggle('below',e.clientY<105)
+  drag.notice.textContent=discard?'Отпустите, чтобы снять':pos===null?'Верните на шнурок или отведите дальше':'Отведите от шнурка, чтобы снять'
+ }
  let px=e.clientX,py=e.clientY
  if(pos!==null){
   const [x,y]=onStrand(Math.abs(pos),Math.sign(pos))
@@ -364,23 +377,29 @@ document.addEventListener('pointermove',e=>{
 })
 function endDrag(e){
  if(!drag||e.pointerId!==drag.id)return
- const {source,svg,index,part,ghost}=drag
+ const {source,svg,index,part,ghost,notice,discard}=drag
  clearTimeout(drag.timer)
  source.classList.remove("held")
+ notice?.remove()
+ const target=ghost&&e.type==='pointerup'&&svg.isConnected?nearestPoint(svg,e):null
  drag=null
  if(!ghost)return
  ghost.remove();source.classList.remove('moving')
- if(e.type!=='pointerup'||!svg.isConnected)return
+ if(!target)return
  const cancelClick=event=>{event.preventDefault();event.stopImmediatePropagation()}
  document.addEventListener('click',cancelClick,true)
  setTimeout(()=>document.removeEventListener('click',cancelClick,true),0)
- const pos=nearestPoint(svg,e)
+ const {pos}=target
+ if(index!=null&&discard&&target.discard)return removeFromCord(arrangement(d),+index)
  if(pos===null)return
  const parts=arrangement(d)
  if(index!=null)parts.splice(+index,1)
  parts.push({name:part.name,kind:part.kind,pos})
  applyParts(parts)
 }
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&drag)endDrag({pointerId:drag.id,type:'pointercancel'})
+})
 for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,endDrag)
 
 function sideButton(item,side,point,hasTag){

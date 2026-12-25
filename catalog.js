@@ -10,7 +10,7 @@ function picture(x){
  if(x.kind===2&&x.asset!=null)return winterIcon(x.asset)
  if(x.kind===2)return beadIcon(x)
  if(x.kind===1)return cordSample(x.name)
- if(x.kind===4)return sprite(280,797,290,184)
+ if(x.kind===4)return tagIcon({shape:x.name})
  return '<span class="material" style="background:'+esc(x.kind===1?x.color:'#f8efe7')+'">'+(['','','🟤','🌲'][x.kind]||'')+'</span>'
 }
 async function loadStock(change){
